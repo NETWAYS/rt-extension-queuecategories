@@ -8,28 +8,34 @@ DESCRIPTION
     extension utilizes the values of this custom field to group queues in
     the following areas:
 
-    Quick Ticket Creation Dropdown
-        The one in the top right corner.
+    Queue Selection Dropdowns
+        All dropdowns rendered through "/Elements/SelectQueue" show the
+        queues grouped by category: ticket creation, ticket modify, bulk
+        update, the query builder and the quick ticket creation dropdown.
 
-    QueueList Dashboard Element
-        The one that comes by default with RT.
+    Queue List Dashboard Portlets
+        All portlets based on "/Elements/QueueSummaryByStatus" and
+        "/Elements/QueueSummaryByLifecycle" show a heading row per category:
+        QueueList, QueueListAllStatuses, MyAdminQueues and MySupportQueues.
+
+    Queues without a category are listed first, without a group.
 
 RT VERSION
-    Works with RT 4.4.2
+    Works with RT 6. For RT 4.4 use version 2.x of this extension.
 
 INSTALLATION
-    perl Makefile.PL
-    make
-    make install
+    "perl Makefile.PL"
+    "make"
+    "make install"
         May need root permissions
 
-    Edit your /opt/rt4/etc/RT_SiteConfig.pm
+    Edit your /opt/rt6/etc/RT_SiteConfig.pm
         Add this line:
 
             Plugin('RT::Extension::QueueCategories');
 
     Clear your mason cache
-            rm -rf /opt/rt4/var/mason_data/obj
+            rm -rf /opt/rt6/var/mason_data/obj
 
     Restart your webserver
 
@@ -56,7 +62,11 @@ CONFIGURATION
     An alternative custom field name to use.
 
    Example
-    Set($QueueCategories_CFName, 'Queue Group');
+    "Set($QueueCategories_CFName, 'Queue Group');"
+
+LIMITATIONS
+    If $AutocompleteQueues is enabled, RT replaces the queue dropdowns with
+    an autocomplete input. Queue categories are not displayed there.
 
 AUTHOR
     NETWAYS GmbH <support@netways.de>

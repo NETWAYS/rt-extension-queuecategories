@@ -1,8 +1,15 @@
+%# Overlay of /Elements/QueueSummaryByLifecycle (RT 6.0.2) for RT::Extension::QueueCategories.
+%#
+%# Verbatim copy of the core component plus three changes:
+%#  - SortQueueArray call at the top of <%INIT> (sort queues by category)
+%#  - Tools:Reset call after <tbody>
+%#  - Tools:GroupHeader call in the queue row loop (heading row per category)
+%# When upgrading RT, re-copy the core component and re-apply these changes.
 %# BEGIN BPS TAGGED BLOCK {{{
 %#
 %# COPYRIGHT:
 %#
-%# This software is Copyright (c) 1996-2019 Best Practical Solutions, LLC
+%# This software is Copyright (c) 1996-2026 Best Practical Solutions, LLC
 %#                                          <sales@bestpractical.com>
 %#
 %# (Except where explicitly superseded by other copyright notices)
@@ -51,26 +58,24 @@
     next unless @cur_statuses;
 </%perl>
 
-<table border="0" cellspacing="0" cellpadding="1" width="100%" class="queue-summary">
-
+<div class="table-responsive">
+<table class="table <% RT->Config->Get('TableAccent') %> queue-summary">
+<thead>
 <tr>
-    <th class="collection-as-table"><&|/l&>Queue</&></th>
+    <th class="collection-as-table"><&|/l, $lifecycle->Name &>Queue ([_1])</&></th>
 % for my $status ( @cur_statuses ) {
     <th class="collection-as-table"><% loc($status) %></th>
 % }
 </tr>
-
+</thead>
+<tbody>
+<& /Elements/RT-Extension-QueueCategories-Tools:Reset &>
 <%PERL>
-my $i = 0;
 for my $queue (@$queues) {
     next if lc($queue->{Lifecycle} || '') ne lc $lifecycle->Name;
-
-    $i++;
 </%PERL>
-
 <& /Elements/RT-Extension-QueueCategories-Tools:GroupHeader, Queue => $queue->{Name}, Span => scalar(@cur_statuses) &>
-
-<tr class="<% $i%2 ? 'oddline' : 'evenline'%>" >
+<tr>
 
 <td>
     <a href="<% $link_all->($queue) %>" title="<% $queue->{Description} %>"><% $queue->{Name} %></a>
@@ -83,7 +88,9 @@ for my $queue (@$queues) {
 %   }
 </tr>
 % }
+</tbody>
 </table>
+</div>
 % }
 <%INIT>
 $m->comp('/Elements/RT-Extension-QueueCategories-Tools:SortQueueArray', Queues => $queues);
@@ -94,12 +101,25 @@ my $build_search_link = sub {
 
     return RT->Config->Get('WebPath')
          . "/Search/Results.html?Query="
-         . $m->interp->apply_escapes("Queue = '$queue_name' AND $extra_query", 'u');
+         . $m->interp->apply_escapes("Queue = '$queue_name' " . ( $extra_query ? "AND $extra_query" : '' ), 'u');
 };
+
+my $has_active   = grep { $_ eq 'active' } @Statuses;
+my $has_inactive = grep { $_ eq 'inactive' } @Statuses;
+my $all_query;
+if ( $has_active && $has_inactive ) {
+    $all_query = '';
+}
+elsif ($has_active) {
+    $all_query = "Status = '__Active__'";
+}
+elsif ($has_inactive) {
+    $all_query = "Status = '__Inactive__'";
+}
 
 my $link_all = sub {
     my ($queue) = @_;
-    return $build_search_link->($queue->{Name}, "Status = '__Active__'");
+    return $build_search_link->($queue->{Name}, $all_query);
 };
 
 my $link_status = sub {
@@ -125,8 +145,8 @@ for my $queue (@$queues) {
 }
 
 my @statuses;
-my %seen;
-foreach my $set ( 'initial', 'active' ) {
+my %seen = ( deleted => 1 ); # Always exclude "deleted"
+foreach my $set ( @Statuses ) {
     foreach my $lifecycle ( map $lifecycle{$_}, sort keys %lifecycle ) {
         push @statuses, grep !$seen{ lc $_ }++, $lifecycle->Valid($set);
     }
@@ -138,7 +158,7 @@ my $statuses = {};
 use RT::Report::Tickets;
 my $report = RT::Report::Tickets->new( RT->SystemUser );
 my $query =
-    "(Status = '__Active__') AND (".
+    ( $all_query ? "( $all_query ) AND " : '' ) . "(".
     join(' OR ', map "Queue = ".$_->{Id}, @$queues)
     .")";
 $query = 'id < 0' unless @$queues;
@@ -152,4 +172,5 @@ while ( my $entry = $report->Next ) {
 </%INIT>
 <%ARGS>
 $queues => undef  # Arrayref of hashes with cached queue info
+@Statuses => qw/initial active/
 </%ARGS>
