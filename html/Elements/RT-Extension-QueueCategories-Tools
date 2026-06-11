@@ -1,9 +1,5 @@
 <%method GroupHeader>
-	<tr>
-		<th colspan="<%$Span+1%>">&nbsp;</th>
-	</tr>
-
-	<tr>
+	<tr class="queue-category">
 		<th class="collection-as-table" colspan="<%$Span+1%>"><%$headerId%></th>
 	</tr>
 	<%init>
@@ -28,11 +24,12 @@
 </%method>
 
 <%method GroupLabel>
-%	if ($headerId) {
+%	if ($hadGroup) {
 	</optgroup>
 % 	}
 	<optgroup label="<%$headerId%>">
 	<%init>
+		my $hadGroup;
 
 		if (exists($struct->{$Queue})) {
 
@@ -40,6 +37,7 @@
 			if ($headerId && $headerId eq $groupName) {
 				return;
 			} else {
+				$hadGroup = defined $headerId;
 				$headerId = $groupName;
 			}
 
@@ -49,8 +47,13 @@
 	</%init>
 	<%args>
 		$Queue => ''
-		$Span => 4
 	</%args>
+</%method>
+
+<%method GroupClose>
+%	if ($headerId) {
+	</optgroup>
+% 	}
 </%method>
 
 <%method SortQueueArray>
@@ -82,6 +85,7 @@
 			}
 		}
 
+		my @unseen = ();
 		foreach my $queue (@{ $Queues }) {
 			my $queueName = undef;
 
@@ -92,11 +96,11 @@
 			}
 
 			unless (exists($seen{$queueName})) {
-				splice(@new, 0, 0, $queue);
+				push @unseen, $queue;
 			}
 		}
 
-		@{ $Queues } = @new;
+		@{ $Queues } = (@unseen, @new);
 	</%init>
 	<%args>
 		$Queues => ()
@@ -110,7 +114,6 @@
 </%method>
 
 <%shared>
-	use Data::Dumper;
 	use subs qw(BuildQueueStruct);
 
 	my $ref = [];
@@ -128,11 +131,23 @@
 		my $cf = RT->Config->Get('QueueCategories_CFName') // 'QueueCategory';
 		my %queueCategories = ();
 
+		my $field = RT::CustomField->new($systemUser);
+		$field->LoadByName(Name => $cf, LookupType => RT::Queue->CustomFieldLookupType, IncludeDisabled => 0, IncludeGlobal => 1);
+		return unless ($field->Id);
+
+		my %categoryByQueueId = ();
+		my $assignedSearch = RT::ObjectCustomFieldValues->new($systemUser);
+		$assignedSearch->LimitToCustomField($field->Id);
+		$assignedSearch->Limit(FIELD => 'ObjectType', VALUE => 'RT::Queue');
+		while (my $assigned = $assignedSearch->Next) {
+			$categoryByQueueId{$assigned->ObjectId} = $assigned->Content;
+		}
+
 		my %queuesOrder = ();
 		my $queuesSearch = RT::Queues->new($systemUser);
 		$queuesSearch->LimitToEnabled;
 		while (my $queue = $queuesSearch->Next) {
-			my $queueCategory = $queue->FirstCustomFieldValue($cf);
+			my $queueCategory = $categoryByQueueId{$queue->Id};
 			next unless (defined $queueCategory);
 
 			$struct->{$queue->Name} = $queueCategory;
@@ -142,10 +157,7 @@
 		}
 
 		my %valuesOrder = ();
-		my $field = RT::CustomField->new($systemUser);
-		$field->LoadByName(Name => $cf, ObjectType => 'RT::Queue', IncludeDisabled => 0, IncludeGlobal => 1);
 		my $valuesSearch = $field->Values;
-
 		while (my $value = $valuesSearch->Next) {
 			$valuesOrder{$value->Name} = $value->SortOrder
 		}

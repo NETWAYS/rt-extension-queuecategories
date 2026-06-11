@@ -1,8 +1,15 @@
+%# Overlay of /Elements/QueueSummaryByStatus (RT 6.0.2) for RT::Extension::QueueCategories.
+%#
+%# Verbatim copy of the core component plus three changes:
+%#  - SortQueueArray call at the top of <%INIT> (sort queues by category)
+%#  - Tools:Reset call after <tbody>
+%#  - Tools:GroupHeader call in the queue row loop (heading row per category)
+%# When upgrading RT, re-copy the core component and re-apply these changes.
 %# BEGIN BPS TAGGED BLOCK {{{
 %#
 %# COPYRIGHT:
 %#
-%# This software is Copyright (c) 1996-2019 Best Practical Solutions, LLC
+%# This software is Copyright (c) 1996-2026 Best Practical Solutions, LLC
 %#                                          <sales@bestpractical.com>
 %#
 %# (Except where explicitly superseded by other copyright notices)
@@ -45,25 +52,24 @@
 %# those contributions and any derivatives thereof.
 %#
 %# END BPS TAGGED BLOCK }}}
-<table border="0" cellspacing="0" cellpadding="1" width="100%" class="queue-summary">
-
+<div class="table-responsive">
+<table class="table <% RT->Config->Get('TableAccent') %> queue-summary">
+<thead>
 <tr>
     <th class="collection-as-table"><&|/l&>Queue</&></th>
 % for my $status ( @statuses ) {
     <th class="collection-as-table"><% loc($status) %></th>
 % }
 </tr>
-
+</thead>
+<tbody>
+<& /Elements/RT-Extension-QueueCategories-Tools:Reset &>
 <%PERL>
-my $i = 0;
 for my $queue (@$queues) {
-    $i++;
     my $lifecycle = $lifecycle{ lc $queue->{'Lifecycle'} };
 </%PERL>
-
 <& /Elements/RT-Extension-QueueCategories-Tools:GroupHeader, Queue => $queue->{Name}, Span => scalar(@statuses) &>
-
-<tr class="<% $i%2 ? 'oddline' : 'evenline'%>" >
+<tr>
 
 <td>
     <a href="<% $link_all->($queue) %>" title="<% $queue->{Description} %>"><% $queue->{Name} %></a>
@@ -82,7 +88,9 @@ for my $queue (@$queues) {
 %   }
 </tr>
 % }
+</tbody>
 </table>
+</div>
 <%INIT>
 $m->comp('/Elements/RT-Extension-QueueCategories-Tools:SortQueueArray', Queues => $queues);
 

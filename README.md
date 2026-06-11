@@ -8,6 +8,7 @@
 4. [Requirements](#requirements)
 5. [Installation](#installation)
 6. [Configuration](#configuration)
+7. [Limitations](#limitations)
 
 ## About
 
@@ -16,15 +17,21 @@ Allows you to categorize queues by a specific custom field.
 In addition to the default functionality of custom fields, this extension utilizes the values of this custom field to
 group queues in the following areas:
 
-- Quick Ticket Creation Dropdown
+- Queue Selection Dropdowns
 
-  The one in the top right corner.  
-  ![Create new ticket](doc/new-ticket.png)
+  All dropdowns rendered through `/Elements/SelectQueue` show the queues grouped by category:
+  ticket creation, ticket modify, bulk update, the query builder and the quick ticket creation dropdown.
 
-- QueueList Dashboard Element
+  <img src="doc/new-ticket.png" alt="Create new ticket" width="600">
 
-  The one that comes by default with RT.  
-  ![Queues stats](doc/stats.png)
+- Queue List Dashboard Portlets
+
+  All portlets based on `/Elements/QueueSummaryByStatus` and `/Elements/QueueSummaryByLifecycle` show a
+  heading row per category: QueueList, QueueListAllStatuses, MyAdminQueues and MySupportQueues.
+
+  <img src="doc/stats.png" alt="Queues stats" width="600">
+
+Queues without a category are listed first, without a group.
 
 ## License
 
@@ -39,7 +46,7 @@ You may also send us an email to [support@netways.de](mailto:support@netways.de)
 
 ## Requirements
 
-- RT 4.4.2
+- RT 6 (for RT 4.4 use version 2.x of this extension)
 
 ## Installation
 
@@ -62,7 +69,7 @@ Navigate into the source directory and install the extension.
     make
     make install
 
-Edit your `/opt/rt4/etc/RT_SiteConfig.pm`
+Edit your `/opt/rt6/etc/RT_SiteConfig.pm`
 
 Add this line:
 
@@ -70,7 +77,7 @@ Add this line:
 
 Clear your mason cache:
 
-    rm -rf /opt/rt4/var/mason_data/obj
+    rm -rf /opt/rt6/var/mason_data/obj
 
 Restart your webserver.
 
@@ -100,3 +107,8 @@ To use an alternative name for the custom field, define `$QueueCategories_CFName
 Plugin('RT::Extension::QueueCategories');
 Set($QueueCategories_CFName, 'Queue Group');
 ```
+
+## Limitations
+
+If `$AutocompleteQueues` is enabled, RT replaces the queue dropdowns with an autocomplete input.
+Queue categories are not displayed there.

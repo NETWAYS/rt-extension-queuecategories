@@ -4,7 +4,7 @@ use 5.10.1;
 use strict;
 use version;
 
-our $VERSION='2.2.0';
+our $VERSION='3.0.0';
 
 =pod
 
@@ -21,19 +21,25 @@ to group queues in the following areas:
 
 =over
 
-=item Quick Ticket Creation Dropdown
+=item Queue Selection Dropdowns
 
-The one in the top right corner.
+All dropdowns rendered through C</Elements/SelectQueue> show the queues
+grouped by category: ticket creation, ticket modify, bulk update, the
+query builder and the quick ticket creation dropdown.
 
-=item QueueList Dashboard Element
+=item Queue List Dashboard Portlets
 
-The one that comes by default with RT.
+All portlets based on C</Elements/QueueSummaryByStatus> and
+C</Elements/QueueSummaryByLifecycle> show a heading row per category:
+QueueList, QueueListAllStatuses, MyAdminQueues and MySupportQueues.
 
 =back
 
+Queues without a category are listed first, without a group.
+
 =head1 RT VERSION
 
-Works with RT 4.4.2
+Works with RT 6. For RT 4.4 use version 2.x of this extension.
 
 =head1 INSTALLATION
 
@@ -47,7 +53,7 @@ Works with RT 4.4.2
 
 May need root permissions
 
-=item Edit your F</opt/rt4/etc/RT_SiteConfig.pm>
+=item Edit your F</opt/rt6/etc/RT_SiteConfig.pm>
 
 Add this line:
 
@@ -55,7 +61,7 @@ Add this line:
 
 =item Clear your mason cache
 
-    rm -rf /opt/rt4/var/mason_data/obj
+    rm -rf /opt/rt6/var/mason_data/obj
 
 =item Restart your webserver
 
@@ -88,6 +94,11 @@ An alternative custom field name to use.
 =item C<Set($QueueCategories_CFName, 'Queue Group');>
 
 =back
+
+=head1 LIMITATIONS
+
+If C<$AutocompleteQueues> is enabled, RT replaces the queue dropdowns with an
+autocomplete input. Queue categories are not displayed there.
 
 =head1 AUTHOR
 
